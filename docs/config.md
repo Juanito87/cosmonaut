@@ -14,7 +14,7 @@ The default path is `cosmonaut.config.json` in the current directory for the CLI
   // Global workspace provider: "github" (default) or "coder".
   "workspaceProvider": "coder",
 
-  // Editor to launch: "zed" (default) or "neovim".
+  // Editor to launch: "zed" (default, including Flatpak Zed auto-detection) or "neovim".
   "editor": "zed",
 
   "providers": {
@@ -58,7 +58,7 @@ The default path is `cosmonaut.config.json` in the current directory for the CLI
 |---|---|---|
 | `defaultTarget` | string | Target name to use when no target is passed on the CLI |
 | `workspaceProvider` | string | `github` (default) or `coder` |
-| `editor` | string | `zed` (default) or `neovim`; overridden by `--editor` |
+| `editor` | string | `zed` (default, including Flatpak app `dev.zed.Zed` auto-detection) or `neovim`; overridden by `--editor` |
 | `providers` | object | Provider-specific defaults such as `providers.coder.organization` |
 | `targets` | object | Map of target name to target definition |
 | `daemon` | object | Applet settings (see [Daemon fields](#daemon-fields)) |

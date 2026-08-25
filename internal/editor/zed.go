@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -8,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tailscale/hujson"
 
@@ -17,19 +19,91 @@ import (
 // ZedEditor implements Editor for the Zed text editor.
 type ZedEditor struct{}
 
+const (
+	flatpakZedAppID            = "dev.zed.Zed"
+	flatpakZedExportedLauncher = "/var/lib/flatpak/exports/bin/dev.zed.Zed"
+)
+
+type zedCommand struct {
+	Binary  string
+	Args    []string
+	Flatpak bool
+}
+
+var (
+	lookPath   = exec.LookPath
+	readFile   = os.ReadFile
+	statPath   = os.Stat
+	pathExists = func(path string) bool {
+		_, err := statPath(path)
+		return err == nil
+	}
+	runCommand = func(name string, args ...string) error {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		return exec.CommandContext(ctx, name, args...).Run()
+	}
+	userHomeDir = os.UserHomeDir
+)
+
 func (z *ZedEditor) Name() string { return "zed" }
 
 func (z *ZedEditor) FindBinary() (string, error) {
+	cmd, err := resolveZedCommand()
+	if err != nil {
+		return "", err
+	}
+	return cmd.Binary, nil
+}
+
+func resolveZedCommand() (zedCommand, error) {
 	for _, name := range []string{"zed", "zeditor"} {
-		if p, err := exec.LookPath(name); err == nil {
-			return p, nil
+		if p, err := lookPath(name); err == nil {
+			return zedCommand{Binary: p, Flatpak: isFlatpakZedCommand(p)}, nil
 		}
 	}
-	return "", fmt.Errorf("zed editor not found on PATH (tried \"zed\" and \"zeditor\")")
+
+	if flatpakPath, err := lookPath("flatpak"); err == nil {
+		if err := runCommand(flatpakPath, "info", flatpakZedAppID); err == nil {
+			return zedCommand{
+				Binary:  flatpakPath,
+				Args:    []string{"run", flatpakZedAppID},
+				Flatpak: true,
+			}, nil
+		}
+	}
+
+	if pathExists(flatpakZedExportedLauncher) {
+		return zedCommand{Binary: flatpakZedExportedLauncher, Flatpak: true}, nil
+	}
+
+	return zedCommand{}, fmt.Errorf("zed editor not found (tried \"zed\", \"zeditor\", Flatpak app %q)", flatpakZedAppID)
+}
+
+func isFlatpakZedCommand(path string) bool {
+	if path == flatpakZedExportedLauncher {
+		return true
+	}
+	if strings.HasPrefix(path, "/var/lib/flatpak/exports/bin/") && filepath.Base(path) == flatpakZedAppID {
+		return true
+	}
+	info, err := statPath(path)
+	if err != nil || info.Size() > 64*1024 {
+		return false
+	}
+	data, err := readFile(path)
+	if err != nil {
+		return false
+	}
+	return strings.Contains(string(data), flatpakZedExportedLauncher) || strings.Contains(string(data), flatpakZedAppID)
 }
 
 func (z *ZedEditor) ConfigureConnection(sshAlias, workspacePath, nickname string, uploadBinary *bool) error {
-	path := resolveSettingsPath()
+	cmd, err := resolveZedCommand()
+	if err != nil {
+		return err
+	}
+	path := resolveSettingsPath(cmd)
 	if path == "" {
 		return fmt.Errorf("cannot resolve home directory for Zed settings")
 	}
@@ -38,12 +112,14 @@ func (z *ZedEditor) ConfigureConnection(sshAlias, workspacePath, nickname string
 }
 
 func (z *ZedEditor) LaunchRemote(sshAlias, workspacePath string) error {
-	bin, err := z.FindBinary()
+	cmd, err := resolveZedCommand()
 	if err != nil {
 		return err
 	}
 	remoteURL := fmt.Sprintf("ssh://%s/%s", sshAlias, strings.TrimLeft(workspacePath, "/"))
-	return exec.Command(bin, remoteURL).Run()
+	args := append([]string{}, cmd.Args...)
+	args = append(args, remoteURL)
+	return exec.Command(cmd.Binary, args...).Run()
 }
 
 // --- Zed settings.json manipulation (moved from internal/zed/) ---
@@ -61,16 +137,23 @@ type sshConnection struct {
 	Username            string    `json:"username,omitempty"`
 }
 
-func resolveSettingsPath() string {
+func resolveSettingsPath(cmd zedCommand) string {
+	home, err := userHomeDir()
+	if err != nil {
+		return ""
+	}
+	return resolveSettingsPathForHome(home, cmd)
+}
+
+func resolveSettingsPathForHome(home string, cmd zedCommand) string {
+	if cmd.Flatpak {
+		return filepath.Join(home, ".var", "app", flatpakZedAppID, "config", "zed", "settings.json")
+	}
 	// Zed reads ~/.config/zed/settings.json on every platform, macOS
 	// included (its paths::config_dir is not platform-switched). An
 	// earlier version wrote ~/.zed/settings.json on darwin — a file Zed
 	// never reads — which silently disabled nickname/upload_binary
 	// configuration for every macOS user.
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
 	return filepath.Join(home, ".config", "zed", "settings.json")
 }
 
