@@ -22,6 +22,10 @@ func (d *Daemon) startHotkeyListener() {
 	if dm := d.Cfg.EnsureDaemon(); dm.Hotkey != "" {
 		hotkeyStr = dm.Hotkey
 	}
+	if strings.EqualFold(strings.TrimSpace(hotkeyStr), "off") {
+		log.Printf("hotkey: disabled")
+		return
+	}
 
 	mods, key, err := parseHotkeyString(hotkeyStr)
 	if err != nil {

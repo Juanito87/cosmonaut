@@ -14,7 +14,7 @@ The default path is `cosmonaut.config.json` in the current directory for the CLI
   // Global workspace provider: "github" (default) or "coder".
   "workspaceProvider": "coder",
 
-  // Editor to launch: "zed" (default) or "neovim".
+  // Editor to launch: "zed" (default, including Flatpak Zed auto-detection) or "neovim".
   "editor": "zed",
 
   "providers": {
@@ -58,7 +58,7 @@ The default path is `cosmonaut.config.json` in the current directory for the CLI
 |---|---|---|
 | `defaultTarget` | string | Target name to use when no target is passed on the CLI |
 | `workspaceProvider` | string | `github` (default) or `coder` |
-| `editor` | string | `zed` (default) or `neovim`; overridden by `--editor` |
+| `editor` | string | `zed` (default, including Flatpak app `dev.zed.Zed` auto-detection) or `neovim`; overridden by `--editor` |
 | `providers` | object | Provider-specific defaults such as `providers.coder.organization` |
 | `targets` | object | Map of target name to target definition |
 | `daemon` | object | Applet settings (see [Daemon fields](#daemon-fields)) |
@@ -100,6 +100,6 @@ These go in the top-level `"daemon"` object and configure the menu bar applet.
 
 | Field | Type | Description |
 |---|---|---|
-| `hotkey` | string | Global hotkey (default `Cmd+Shift+S` on macOS, `Ctrl+Shift+S` elsewhere). Launches the default target, or opens the picker if no `defaultTarget` is set. |
+| `hotkey` | string | Global hotkey (default `Cmd+Shift+S` on macOS, `Ctrl+Shift+S` elsewhere). Launches the default target, or opens the picker if no `defaultTarget` is set. Set to `off` to disable global hotkey registration. |
 | `terminal` | string | Reserved for selecting the terminal emulator used to launch Neovim. Parsed but not yet wired up; Neovim currently auto-detects (Terminal.app on macOS, first of ghostty/alacritty/kitty/gnome-terminal/xterm on Linux). |
 | `inhibitSleep` | string | Hold a sleep inhibitor while a launched SSH session is alive: `off` (default), `sleep`, or `sleep+shutdown`. On macOS, `sleep+shutdown` degrades to `sleep` (no user-space shutdown inhibitor). |

@@ -366,6 +366,9 @@ func TestRefreshAllManagedExtras(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "skip.txt"), []byte("ignored"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, "coder.conf"), []byte("Host *.coder\n  ProxyCommand coder ssh --stdio %h\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	n, err := RefreshAllManagedExtras(dir, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -468,8 +471,8 @@ func TestRefreshAllManagedExtrasOnRealFilenames(t *testing.T) {
 	if strings.Contains(string(coder), "ControlMaster") {
 		t.Errorf("coder.conf should not contain ControlMaster, got:\n%s", coder)
 	}
-	if !strings.Contains(string(coder), "# BEGIN cosmonaut managed extras v3") {
-		t.Errorf("coder.conf should still carry the v3 marker, got:\n%s", coder)
+	if strings.Contains(string(coder), "# BEGIN cosmonaut managed extras") {
+		t.Errorf("coder.conf should not carry cosmonaut managed extras, got:\n%s", coder)
 	}
 }
 

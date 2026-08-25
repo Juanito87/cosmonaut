@@ -275,6 +275,7 @@ func (m *CoderManager) EnsureReachable(workspace *Workspace) error {
 }
 
 func (m *CoderManager) PrepareSSH(paths sshconfig.SSHPaths, workspace *Workspace, opts sshconfig.ManagedExtrasOptions) (string, error) {
+	_ = opts
 	if err := sshconfig.EnsureMainConfigIncludesGenerated(paths.MainConfigPath); err != nil {
 		return "", err
 	}
@@ -291,14 +292,9 @@ func (m *CoderManager) PrepareSSH(paths sshconfig.SSHPaths, workspace *Workspace
 	if _, err := m.run(args...); err != nil {
 		return "", err
 	}
-	// Append the cosmonaut-managed extras (keepalive + optional
-	// ControlMaster) to whatever coder config-ssh wrote. The block lands
-	// inside the last Host stanza in the file, which is the `Host *.coder`
-	// pattern coder emits — i.e. it applies to the `<workspace>.coder`
-	// alias we hand the editor.
-	if _, err := sshconfig.RefreshManagedExtras(configPath, opts); err != nil {
-		return "", err
-	}
+	// Coder owns this shared file and may end it with a Match stanza. Do
+	// not append host-scoped cosmonaut extras here; doing so can either
+	// mis-attach directives or fail before the editor launch.
 	return workspace.Name + ".coder", nil
 }
 

@@ -41,7 +41,7 @@ When the argument contains a `/`, it is treated as a repository name rather than
 |---|---|
 | `--config <path>` | Config file path (default `cosmonaut.config.json`) |
 | `--codespace <name>` | Launch a specific codespace by name, skipping the selector |
-| `--editor <name>` | Editor to launch: `zed` (default) or `neovim` |
+| `--editor <name>` | Editor to launch: `zed` (default, including Flatpak Zed auto-detection) or `neovim` |
 
 The editor can also be set per-config via the top-level `editor` field.
 
@@ -74,7 +74,7 @@ All status output goes to stderr, so the stdout JSON is safe to pipe into
 |---|---|
 | `~/.ssh/config` | Ensures `Include ~/.ssh/cosmonaut/*.conf` exists |
 | `~/.ssh/cosmonaut/<codespace>.conf` | OpenSSH config from `gh codespace ssh --config` |
-| Zed's `settings.json` | Upserts one `ssh_connections` entry per host alias (Zed editor only) |
+| Zed's `settings.json` | Upserts one `ssh_connections` entry per host alias (Zed editor only). Native Zed uses `~/.config/zed/settings.json`; Flatpak Zed (`dev.zed.Zed`) uses `~/.var/app/dev.zed.Zed/config/zed/settings.json`. |
 
 Launching with `--editor neovim` opens an SSH session in a terminal emulator and runs `nvim`; it does not write to Zed's settings.
 

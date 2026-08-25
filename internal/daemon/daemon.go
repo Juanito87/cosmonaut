@@ -203,8 +203,8 @@ func (d *Daemon) Run() error {
 
 	// Set up system tray.
 	if desk, ok := d.app.(desktop.App); ok {
-		desk.SetSystemTrayIcon(trayIconIdle())
-		desk.SetSystemTrayMenu(d.buildTrayMenu())
+		d.setSystemTrayIcon(desk, trayIconIdle())
+		d.setSystemTrayMenu(desk, d.buildTrayMenu())
 	}
 
 	// Run the Fyne event loop (blocks until Quit).

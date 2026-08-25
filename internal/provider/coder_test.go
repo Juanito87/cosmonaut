@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/linuskendall/cosmonaut/internal/config"
+	"github.com/linuskendall/cosmonaut/internal/sshconfig"
 )
 
 // writeFakeCoder creates a script named "coder" in a temp dir that emits
@@ -146,6 +147,54 @@ func TestDeleteWorkspaceRequiresName(t *testing.T) {
 	m := &CoderManager{}
 	if err := m.DeleteWorkspace("   "); err == nil {
 		t.Fatalf("expected error for blank workspace name, got nil")
+	}
+}
+
+func TestPrepareSSHAcceptsCoderTrailingMatchBlock(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake coder script requires a POSIX shell")
+	}
+
+	dir := t.TempDir()
+	coderPath := filepath.Join(dir, "coder")
+	script := `#!/bin/sh
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --ssh-config-file)
+      shift
+      config="$1"
+      ;;
+  esac
+  shift
+done
+mkdir -p "$(dirname "$config")"
+cat > "$config" <<'EOF'
+Host *.coder
+  StrictHostKeyChecking no
+
+Match host *.coder !exec "coder connect exists %h"
+  ProxyCommand coder ssh --stdio --hostname-suffix coder %h
+EOF
+`
+	if err := os.WriteFile(coderPath, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", pathWithFakeCoder(dir))
+
+	paths := sshconfig.SSHPaths{
+		MainConfigPath: filepath.Join(dir, "ssh-config"),
+		IncludeDir:     filepath.Join(dir, "include"),
+	}
+	m := NewCoderManager(nil)
+	alias, err := m.PrepareSSH(paths, &Workspace{Name: "Agosto"}, sshconfig.ManagedExtrasOptions{ControlMaster: true})
+	if err != nil {
+		t.Fatalf("PrepareSSH returned error for Coder trailing Match block: %v", err)
+	}
+	if alias != "Agosto.coder" {
+		t.Fatalf("alias = %q, want %q", alias, "Agosto.coder")
+	}
+	if _, err := os.Stat(filepath.Join(paths.IncludeDir, "coder.conf")); err != nil {
+		t.Fatalf("coder.conf was not written: %v", err)
 	}
 }
 
