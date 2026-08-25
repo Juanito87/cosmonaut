@@ -647,9 +647,27 @@ func (d *Daemon) applyTrayMenu() {
 	}
 	fyne.Do(func() {
 		if desk, ok := d.app.(desktop.App); ok {
-			desk.SetSystemTrayMenu(d.buildTrayMenu())
+			d.setSystemTrayMenu(desk, d.buildTrayMenu())
 		}
 	})
+}
+
+func (d *Daemon) setSystemTrayIcon(desk desktop.App, icon fyne.Resource) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("system tray icon unavailable: %v", r)
+		}
+	}()
+	desk.SetSystemTrayIcon(icon)
+}
+
+func (d *Daemon) setSystemTrayMenu(desk desktop.App, menu *fyne.Menu) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("system tray menu unavailable: %v", r)
+		}
+	}()
+	desk.SetSystemTrayMenu(menu)
 }
 
 // openFile opens a file with the OS default handler.

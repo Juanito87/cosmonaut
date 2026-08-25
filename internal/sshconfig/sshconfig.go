@@ -520,6 +520,9 @@ func RefreshAllManagedExtras(includeDir string, optsFor func(filename string) Ma
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".conf") {
 			continue
 		}
+		if e.Name() == coderConfigFile {
+			continue
+		}
 		full := filepath.Join(includeDir, e.Name())
 		var opts ManagedExtrasOptions
 		if optsFor != nil {
