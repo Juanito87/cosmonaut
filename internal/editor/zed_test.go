@@ -128,6 +128,34 @@ func TestResolveZedCommandReportsMissingZed(t *testing.T) {
 	}
 }
 
+func TestBuildSSHRemoteURLPreservesAbsolutePaths(t *testing.T) {
+	tests := []struct {
+		name          string
+		workspacePath string
+		want          string
+	}{
+		{
+			name:          "absolute",
+			workspacePath: "/workspaces",
+			want:          "ssh://agosto.coder//workspaces",
+		},
+		{
+			name:          "relative",
+			workspacePath: "workspaces",
+			want:          "ssh://agosto.coder/workspaces",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := buildSSHRemoteURL("agosto.coder", tt.workspacePath)
+			if got != tt.want {
+				t.Fatalf("remote URL = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestResolveSettingsPathUsesNativeZedConfig(t *testing.T) {
 	home := t.TempDir()
 	got := resolveSettingsPathForHome(home, zedCommand{})

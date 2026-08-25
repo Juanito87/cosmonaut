@@ -116,10 +116,14 @@ func (z *ZedEditor) LaunchRemote(sshAlias, workspacePath string) error {
 	if err != nil {
 		return err
 	}
-	remoteURL := fmt.Sprintf("ssh://%s/%s", sshAlias, strings.TrimLeft(workspacePath, "/"))
+	remoteURL := buildSSHRemoteURL(sshAlias, workspacePath)
 	args := append([]string{}, cmd.Args...)
 	args = append(args, remoteURL)
 	return exec.Command(cmd.Binary, args...).Run()
+}
+
+func buildSSHRemoteURL(sshAlias, workspacePath string) string {
+	return fmt.Sprintf("ssh://%s/%s", sshAlias, workspacePath)
 }
 
 // --- Zed settings.json manipulation (moved from internal/zed/) ---

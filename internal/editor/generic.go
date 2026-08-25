@@ -52,6 +52,6 @@ func (g *GenericEditor) LaunchRemote(sshAlias, workspacePath string) error {
 	if err != nil {
 		return err
 	}
-	uri := fmt.Sprintf("ssh://%s/%s", sshAlias, strings.TrimLeft(workspacePath, "/"))
+	uri := buildSSHRemoteURL(sshAlias, workspacePath)
 	return exec.Command(bin, uri).Run()
 }
